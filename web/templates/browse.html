@@ -1,0 +1,54 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb">
+  {{range $i, $c := .Crumbs}}{{if $i}}<span class="sep">/</span>{{end}}{{if $c.URL}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{else}}<span>{{$c.Name}}</span>{{end}}{{end}}
+</nav>
+
+<div class="toolbar">
+  <div class="group" role="group" aria-label="Show">
+    <a href="{{.Link "" .Params.Sort 1}}" {{if eq .Params.Kind ""}}class="on"{{end}}>All</a>
+    <a href="{{.Link "image" .Params.Sort 1}}" {{if eq .Params.Kind "image"}}class="on"{{end}}>Images</a>
+    <a href="{{.Link "video" .Params.Sort 1}}" {{if eq .Params.Kind "video"}}class="on"{{end}}>Videos</a>
+  </div>
+  <div class="group" role="group" aria-label="Sort">
+    <a href="{{.Link .Params.Kind "" 1}}" {{if eq .Params.Sort ""}}class="on"{{end}}>Name</a>
+    <a href="{{.Link .Params.Kind "newest" 1}}" {{if eq .Params.Sort "newest"}}class="on"{{end}}>Newest</a>
+    <a href="{{.Link .Params.Kind "oldest" 1}}" {{if eq .Params.Sort "oldest"}}class="on"{{end}}>Oldest</a>
+    <a href="{{.Link .Params.Kind "largest" 1}}" {{if eq .Params.Sort "largest"}}class="on"{{end}}>Largest</a>
+  </div>
+  <span class="count">{{.Total}} item{{if ne .Total 1}}s{{end}}</span>
+</div>
+
+{{if .Dirs}}
+<ul class="grid folders">
+  {{range .Dirs}}
+  <li><a class="tile folder" href="{{dirURL .Path}}">
+    <span class="thumb">{{if .Cover}}<img loading="lazy" src="{{thumbURL .Cover .CoverMTime}}" alt="">{{end}}</span>
+    <span class="name">{{.Name}}</span>
+    <span class="sub">{{.Count}} item{{if ne .Count 1}}s{{end}}</span>
+  </a></li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if .Items}}
+<ul class="grid media">
+  {{range .Items}}
+  <li><a class="tile {{.Kind}}" href="{{$.ViewURL .ID}}" title="{{.Name}}">
+    <span class="thumb"><img loading="lazy" src="{{thumbURL .ID .MTime}}" alt=""></span>
+    {{if .IsVideo}}<span class="badge">{{with duration .Duration}}{{.}}{{else}}▶{{end}}</span>{{end}}
+    <span class="name">{{.Name}}</span>
+  </a></li>
+  {{end}}
+</ul>
+{{else if not .Dirs}}
+<p class="empty">{{if .IsSearch}}{{if .Query}}Nothing matches “{{.Query}}”.{{else}}Type something to search for.{{end}}{{else if .Status.Scanning}}Scanning the media folder…{{else}}No images or videos here.{{end}}</p>
+{{end}}
+
+{{if gt .Pages 1}}
+<nav class="pager" aria-label="Pages">
+  {{if gt .Params.Page 1}}<a href="{{.Link .Params.Kind .Params.Sort (add .Params.Page -1)}}">‹ Previous</a>{{end}}
+  <span>Page {{.Params.Page}} of {{.Pages}}</span>
+  {{if lt .Params.Page .Pages}}<a href="{{.Link .Params.Kind .Params.Sort (add .Params.Page 1)}}">Next ›</a>{{end}}
+</nav>
+{{end}}
+{{end}}

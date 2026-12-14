@@ -1,0 +1,10 @@
+{{define "content"}}
+{{template "viewbar" .}}
+<div class="stage image-stage">
+  <img class="full" src="/file/{{.M.ID}}" alt="{{.M.Name}}">
+  {{if .Prev}}<a class="nav prev" href="{{.Prev}}" aria-label="Previous">‹</a>{{end}}
+  {{if .Next}}<a class="nav next" href="{{.Next}}" aria-label="Next">›</a>{{end}}
+</div>
+{{template "meta" .}}
+{{end}}
+{{define "scripts"}}<script src="/static/app.js?v={{.Version}}"></script>{{end}}

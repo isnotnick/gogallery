@@ -1,0 +1,26 @@
+{
+  "media_dir": "/path/to/your/media",
+  "listen": ":8080",
+  "database": "gogallery.db",
+  "password": "change-me",
+  "title": "GoGallery",
+
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe",
+  "scan_interval": "10m",
+  "session_ttl": "720h",
+  "workers": 2,
+  "thumb_size": 400,
+  "preview_frames": 100,
+  "preview_width": 240,
+  "show_hidden": false,
+
+  "transcode": {
+    "encoder": "libx264",
+    "preset": "veryfast",
+    "crf": 23,
+    "bitrate": "6M",
+    "audio_bitrate": "192k",
+    "max_height": 1080
+  }
+}

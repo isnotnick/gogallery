@@ -1,0 +1,23 @@
+{{define "viewbar"}}
+<div class="viewbar" id="viewbar" data-prev="{{.Prev}}" data-next="{{.Next}}" data-back="{{.Back}}">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    {{range $i, $c := .Crumbs}}{{if $i}}<span class="sep">/</span>{{end}}{{if $c.URL}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{else}}<span>{{$c.Name}}</span>{{end}}{{end}}
+  </nav>
+  <div class="stepper">
+    {{if .Prev}}<a href="{{.Prev}}" title="Previous (←)">‹ Prev</a>{{else}}<span class="off">‹ Prev</span>{{end}}
+    {{if .Pos}}<span>{{.Pos}} / {{.Total}}</span>{{end}}
+    {{if .Next}}<a href="{{.Next}}" title="Next (→)">Next ›</a>{{else}}<span class="off">Next ›</span>{{end}}
+  </div>
+</div>
+{{end}}
+
+{{define "meta"}}
+<dl class="meta">
+  {{if .M.Width}}<dt>Dimensions</dt><dd>{{.M.Width}} × {{.M.Height}}</dd>{{end}}
+  {{with duration .M.Duration}}<dt>Length</dt><dd>{{.}}</dd>{{end}}
+  {{if .M.VCodec}}<dt>Codecs</dt><dd>{{.M.VCodec}}{{if .M.ACodec}} / {{.M.ACodec}}{{end}}</dd>{{end}}
+  <dt>Size</dt><dd>{{size .M.Size}}</dd>
+  <dt>Modified</dt><dd>{{date .M.Modified}}</dd>
+  <dt>File</dt><dd><a href="/file/{{.M.ID}}?download=1">Download original</a></dd>
+</dl>
+{{end}}

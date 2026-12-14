@@ -1,0 +1,33 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · {{.Site}}</title>
+<link rel="stylesheet" href="/static/style.css?v={{.Version}}">
+<link rel="icon" href="/static/favicon.svg">
+</head>
+<body>
+{{if .Authed}}
+<header class="top">
+  <a class="brand" href="/">{{.Site}}</a>
+  <form class="search" action="/search" method="get" role="search">
+    <input type="search" name="q" value="{{.Query}}" placeholder="Search files" aria-label="Search files">
+  </form>
+  <div class="status">
+    {{if .Status.Scanning}}<span class="busy">Scanning…</span>
+    {{else if .Status.Pending}}<span class="busy">Indexing · {{.Status.Pending}} left</span>
+    {{else}}<span>{{.Status.Images}} images · {{.Status.Videos}} videos</span>{{end}}
+    {{if not .Status.FFmpeg}}<span class="warn" title="Install ffmpeg for video thumbnails, previews and transcoding">no ffmpeg</span>{{end}}
+  </div>
+  <form action="/rescan" method="post"><input type="hidden" name="next" value="{{.Path}}"><button type="submit" class="link" title="Look for new and changed files">Rescan</button></form>
+  <form action="/logout" method="post"><button type="submit" class="link">Sign out</button></form>
+</header>
+{{end}}
+<main>
+{{template "content" .}}
+</main>
+{{block "scripts" .}}{{end}}
+</body>
+</html>
+{{end}}

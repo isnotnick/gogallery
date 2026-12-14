@@ -1,0 +1,7 @@
+/gogallery
+/gogallery.exe
+/dist/
+*.db
+*.db-shm
+*.db-wal
+gogallery.json
