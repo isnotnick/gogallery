@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -27,19 +28,55 @@ type FFmpeg struct {
 // which case videos are still listed and played directly, but without
 // thumbnails, timeline previews or transcoding.
 func NewFFmpeg(cfg config.Config) (*FFmpeg, error) {
-	ff, err := exec.LookPath(cfg.FFmpeg)
+	exeDir := ""
+	if exe, err := os.Executable(); err == nil {
+		exeDir = filepath.Dir(exe)
+	}
+	ff, err := findTool(cfg.FFmpeg, exeDir)
 	if err != nil {
 		return nil, fmt.Errorf("ffmpeg not found (%q): %w", cfg.FFmpeg, err)
 	}
-	probe, err := exec.LookPath(cfg.FFprobe)
+	probe, err := findTool(cfg.FFprobe, exeDir)
 	if err != nil {
 		// Fall back to an ffprobe next to the ffmpeg binary.
-		guess := filepath.Join(filepath.Dir(ff), "ffprobe"+filepath.Ext(ff))
-		if probe, err = exec.LookPath(guess); err != nil {
+		var err2 error
+		if probe, err2 = findTool(filepath.Join(filepath.Dir(ff), "ffprobe"+filepath.Ext(ff)), ""); err2 != nil {
 			return nil, fmt.Errorf("ffprobe not found (%q): %w", cfg.FFprobe, err)
 		}
 	}
 	return &FFmpeg{ffmpeg: ff, ffprobe: probe, transcode: cfg.Transcode}, nil
+}
+
+// Paths returns the ffmpeg and ffprobe binaries in use.
+func (f *FFmpeg) Paths() (ffmpeg, ffprobe string) { return f.ffmpeg, f.ffprobe }
+
+// findTool resolves a configured program name to an absolute path. A path
+// (absolute or relative) is used as given. A bare name is looked for next to
+// the gogallery executable (exeDir), then on the PATH, then in the current
+// directory. Go's exec.LookPath refuses a program found only in the current
+// directory (exec.ErrDot), although Windows itself would run it there; here it
+// is accepted, because that is where people put ffmpeg.exe.
+func findTool(name, exeDir string) (string, error) {
+	if filepath.Base(name) != name {
+		p, err := exec.LookPath(name)
+		if err != nil && !errors.Is(err, exec.ErrDot) {
+			return "", err
+		}
+		return filepath.Abs(p)
+	}
+	if exeDir != "" {
+		if p, err := exec.LookPath(filepath.Join(exeDir, name)); err == nil {
+			return filepath.Abs(p)
+		}
+	}
+	p, err := exec.LookPath(name)
+	if errors.Is(err, exec.ErrDot) {
+		err = nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(p)
 }
 
 type probeOutput struct {

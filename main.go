@@ -65,6 +65,9 @@ func run(cfg config.Config) error {
 	if err != nil {
 		log.Printf("warning: %v", err)
 		log.Printf("videos will play only if the browser supports them, without thumbnails or previews")
+	} else {
+		ffmpegPath, ffprobePath := ff.Paths()
+		log.Printf("using %s and %s", ffmpegPath, ffprobePath)
 	}
 	lib, err := media.New(ctx, cfg, st, ff)
 	if err != nil {
