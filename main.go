@@ -11,9 +11,9 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -95,33 +95,12 @@ func run(cfg config.Config) error {
 		}
 	}()
 
-	hs := &http.Server{
-		Addr:              cfg.Listen,
-		Handler:           srv.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-	}
-	errc := make(chan error, 1)
-	go func() {
-		log.Printf("gogallery %s serving %s on http://%s", version, lib.Root(), displayAddr(cfg.Listen))
-		errc <- hs.ListenAndServe()
-	}()
-
-	select {
-	case err := <-errc:
+	listeners, err := server.Listen(cfg)
+	if err != nil {
 		return err
-	case <-ctx.Done():
 	}
+	log.Printf("gogallery %s serving %s on %s", version, lib.Root(), strings.Join(listeners.URLs(), " and "))
+	err = listeners.Serve(ctx, srv.Handler())
 	log.Printf("shutting down")
-	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	hs.Shutdown(sctx)
-	return nil
-}
-
-func displayAddr(listen string) string {
-	if len(listen) > 0 && listen[0] == ':' {
-		return "localhost" + listen
-	}
-	return listen
+	return err
 }

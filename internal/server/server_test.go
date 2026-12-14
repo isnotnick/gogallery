@@ -21,6 +21,13 @@ import (
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	ts := httptest.NewServer(newTestHandler(t))
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func newTestHandler(t *testing.T) http.Handler {
+	t.Helper()
 	dir := t.TempDir()
 	mediaDir := filepath.Join(dir, "media")
 	os.MkdirAll(filepath.Join(mediaDir, "Album"), 0o755)
@@ -55,9 +62,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(srv.Handler())
-	t.Cleanup(ts.Close)
-	return ts
+	return srv.Handler()
 }
 
 func TestLoginFlow(t *testing.T) {
@@ -136,6 +141,29 @@ func readAll(t *testing.T, resp *http.Response) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestSecureCookieOverHTTPS(t *testing.T) {
+	for _, tls := range []bool{false, true} {
+		ts := httptest.NewUnstartedServer(newTestHandler(t))
+		if tls {
+			ts.StartTLS()
+		} else {
+			ts.Start()
+		}
+		c := ts.Client()
+		c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		resp, err := c.PostForm(ts.URL+"/login", url.Values{"password": {"hunter2"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		cookies := resp.Cookies()
+		if len(cookies) != 1 || cookies[0].Secure != tls || !cookies[0].HttpOnly {
+			t.Errorf("tls=%v: cookies %+v", tls, cookies)
+		}
+		ts.Close()
+	}
 }
 
 func TestSafeNext(t *testing.T) {

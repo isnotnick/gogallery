@@ -58,7 +58,7 @@ the `GOGALLERY_PASSWORD` environment variable.
 | --- | --- | --- |
 | `-media DIR` (or a positional argument) | | Folder to search for images and videos (recursively) |
 | `-config FILE` | | JSON config file (see below) |
-| `-listen ADDR` | `:8080` | HTTP listen address |
+| `-listen ADDR` | `:8080` | HTTP listen address or port (`""` turns plain HTTP off) |
 | `-db FILE` | `gogallery.db` | SQLite database for the index, thumbnails, previews and sessions |
 | `-password PW` | `$GOGALLERY_PASSWORD` | Access password |
 | `-title NAME` | `GoGallery` | Site title |
@@ -66,6 +66,9 @@ the `GOGALLERY_PASSWORD` environment variable.
 | `-scan-interval D` | `10m` | How often to rescan for new, changed and deleted files (`0` disables; there's also a Rescan button) |
 | `-workers N` | `2` | Concurrent thumbnail/ffmpeg jobs |
 | `-show-hidden` | off | Include dot-files and dot-folders |
+| `-https` | off | Also serve HTTPS (see [HTTPS](#https)) |
+| `-https-listen ADDR` | `:8443` | HTTPS listen address or port |
+| `-tls-cert FILE`, `-tls-key FILE` | | PEM certificate (with any intermediates) and private key for HTTPS |
 | `-version` | | Print the version |
 
 Flags override the config file.
@@ -93,7 +96,7 @@ Everything can also go in a JSON file passed with `-config` (see
 }
 ```
 
-Other keys: `title`, `ffmpeg`, `ffprobe`, `session_ttl` (e.g. `"720h"`),
+Other keys: `https` (see below), `title`, `ffmpeg`, `ffprobe`, `session_ttl` (e.g. `"720h"`),
 `thumb_size` (px), `preview_width` (px), `show_hidden`, and in `transcode`:
 `bitrate` (used for encoders other than libx264), `audio_bitrate`.
 
@@ -101,6 +104,40 @@ Other keys: `title`, `ffmpeg`, `ffprobe`, `session_ttl` (e.g. `"720h"`),
 `h264_qsv` (Intel), `h264_videotoolbox` (macOS) or `h264_vaapi`, if your ffmpeg
 supports it. `max_height` scales down taller videos when they're re-encoded
 (`0` keeps the original size).
+
+### HTTPS
+
+GoGallery can serve HTTPS itself, with a certificate and key you provide.
+It's off by default. Turn it on in the config file:
+
+```json
+"https": {
+  "enabled": true,
+  "listen": ":8443",
+  "cert_file": "/etc/letsencrypt/live/gallery.example.com/fullchain.pem",
+  "key_file": "/etc/letsencrypt/live/gallery.example.com/privkey.pem"
+}
+```
+
+or with flags:
+
+```bash
+./gogallery -media /srv/media -https -https-listen 8443 -tls-cert fullchain.pem -tls-key privkey.pem
+```
+
+- Plain HTTP keeps running on `listen` alongside it. Set `"listen": ""` (or
+  `-listen ""`) to serve HTTPS only.
+- The certificate file should hold the full chain (your certificate followed by
+  any intermediates), as certbot's `fullchain.pem` does.
+- Getting and renewing certificates is up to you (certbot, acme.sh, a script,
+  ...). GoGallery checks the files every 30 seconds while it's in use and switches
+  to a renewed certificate without a restart. If the new files don't load yet
+  (for example the certificate has been replaced but not the key), it keeps
+  using the old certificate until they do.
+- The certificate is checked at startup, and its names and expiry date are
+  logged.
+- Session cookies set over HTTPS are marked `Secure`. TLS 1.2 or later is
+  required, and HTTP/2 is used where the browser supports it.
 
 ## Supported files
 
@@ -144,9 +181,9 @@ In the image viewer, ← and → move between items.
 
 ## Notes and limitations
 
-- It serves plain HTTP. To use it over the internet, put it behind a reverse
-  proxy that terminates TLS (Caddy, nginx, Traefik). Session cookies are
-  automatically marked `Secure` when the request arrives over TLS.
+- To use it over the internet, turn on [HTTPS](#https), or put it behind a
+  reverse proxy that handles TLS (Caddy, nginx, Traefik). There is no automatic
+  certificate issuing (ACME).
 - Safari doesn't play live fragmented MP4 without range requests, so transcoded
   playback works best in Chrome, Edge and Firefox. Native MP4 files play
   everywhere.

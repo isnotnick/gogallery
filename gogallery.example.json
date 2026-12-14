@@ -22,5 +22,12 @@
     "bitrate": "6M",
     "audio_bitrate": "192k",
     "max_height": 1080
+  },
+
+  "https": {
+    "enabled": false,
+    "listen": ":8443",
+    "cert_file": "/etc/gogallery/fullchain.pem",
+    "key_file": "/etc/gogallery/privkey.pem"
   }
 }

@@ -40,3 +40,37 @@ func TestUnknownKeyRejected(t *testing.T) {
 		t.Error("expected an error for a misspelt key")
 	}
 }
+
+func TestHTTPSValidation(t *testing.T) {
+	dir := t.TempDir()
+	cert, key := filepath.Join(dir, "c.pem"), filepath.Join(dir, "k.pem")
+	os.WriteFile(cert, []byte("x"), 0o600)
+	os.WriteFile(key, []byte("x"), 0o600)
+
+	cfg, err := FromArgs("test", []string{"-https", "-https-listen", "9443", "-tls-cert", cert, "-tls-key", key, dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.HTTPS.Enabled || cfg.HTTPS.Listen != ":9443" || cfg.Listen != ":8080" {
+		t.Errorf("got %+v", cfg)
+	}
+	if cfg, err := FromArgs("test", []string{"-listen", "", "-https", "-tls-cert", cert, "-tls-key", key, dir}); err != nil || cfg.Listen != "" {
+		t.Errorf("HTTPS only: %v %q", err, cfg.Listen)
+	}
+
+	bad := map[string][]string{
+		"no key":           {"-https", "-tls-cert", cert, dir},
+		"missing file":     {"-https", "-tls-cert", cert, "-tls-key", filepath.Join(dir, "nope.pem"), dir},
+		"same port":        {"-https", "-https-listen", "8080", "-tls-cert", cert, "-tls-key", key, dir},
+		"nothing to serve": {"-listen", "", dir},
+	}
+	for name, args := range bad {
+		if _, err := FromArgs("test", args); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	// HTTPS settings are ignored while it is disabled.
+	if _, err := FromArgs("test", []string{"-tls-cert", "/nonexistent", dir}); err != nil {
+		t.Errorf("disabled HTTPS should not check files: %v", err)
+	}
+}
